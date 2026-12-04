@@ -251,14 +251,14 @@ html[data-theme="light"] .msg.out .msg-bubble { background: var(--accent); color
 .accent-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .accent-card { border: 2px solid var(--border); border-radius: 14px; padding: 10px; text-align: left; }
 .accent-card.active { border-color: var(--accent); }
-.accent-card .preview { height: 54px; border-radius: 9px; margin-bottom: 8px; position: relative; overflow: hidden; }
-.accent-card .preview::after { content: "Привет! 👋"; position: absolute; left: 8px; bottom: 8px;
+.accent-card .preview { display: block; height: 54px; border-radius: 9px; margin-bottom: 8px; position: relative; overflow: hidden; }
+.accent-card .preview::after { content: "Привет! 👋"; position: absolute; left: 8px; bottom: 8px; white-space: nowrap;
   background: rgba(255,255,255,.92); color: #111; font-size: 12px; padding: 5px 9px; border-radius: 10px 10px 10px 3px; }
 .accent-card b { font-size: 13px; }
 .bg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .bg-card { border: 2px solid var(--border); border-radius: 14px; padding: 8px; text-align: left; }
 .bg-card.active { border-color: var(--accent); }
-.bg-card .preview { height: 56px; border-radius: 9px; margin-bottom: 6px; }
+.bg-card .preview { display: block; height: 56px; border-radius: 9px; margin-bottom: 6px; }
 .bg-card b { font-size: 12px; }
 input[type="range"] { padding: 0; accent-color: var(--accent); }
 

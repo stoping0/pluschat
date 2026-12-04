@@ -401,3 +401,6 @@ kbd { background: var(--bg-3); border: 1px solid var(--border); border-bottom-wi
   .comments-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer; }
   .comments-btn:hover { color: var(--text); border-color: var(--text); }
   .btn-ghost.danger { color: #e5484d; border-color: rgba(229,72,77,.4); }
+
+  .join-channel-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 8px 16px; border-radius: 999px; border: 0; background: var(--accent); color: #fff; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  .join-channel-btn:hover { opacity: .9; }

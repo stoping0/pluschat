@@ -318,7 +318,7 @@ function renderChats() {
       (group ? groupAvatarHTML(c, 'avatar-md') : avatarHTML(official ? { username: 'PlusChat', display_name: 'PlusChat' } : c.peer, 'avatar-md')) +
       '<span class="chat-item-main">' +
         '<span class="chat-item-top"><span class="chat-item-name">' + esc(chatName(c)) +
-          (isVerified(c.peer) || official ? '<span class="verified">✓</span>' : '') + botBadgeHTML(c.peer) + premiumBadgeHTML(c.peer) + chatTypeBadge(c) + '</span>' +
+          (isVerified(c.peer) || official || c.type === 'channel' ? '<span class="verified">✓</span>' : '') + botBadgeHTML(c.peer) + premiumBadgeHTML(c.peer) + chatTypeBadge(c) + '</span>' +
           '<span class="chat-item-time">' + esc(fmtTime(last.created_at)) + '</span></span>' +
         '<span class="chat-item-preview"><span class="chat-item-text">' + esc(last.text || (official ? 'Официальный чат PlusChat' : (group ? (c.member_count || 0) + ' участников' : 'Нет сообщений'))) + '</span>' +
           (unread ? '<span class="unread-badge">' + unread + '</span>' : '') + '</span>' +
@@ -366,7 +366,7 @@ async function openChat(id) {
   document.body.classList.add('chat-open');
   $('#chat-avatar').outerHTML = (group ? groupAvatarHTML(chat, 'avatar-md') : avatarHTML(official ? { username: 'PlusChat', display_name: 'PlusChat' } : chat.peer, 'avatar-md')).replace('class="avatar', 'id="chat-avatar" class="avatar');
   $('#chat-name').textContent = chatName(chat);
-  $('#chat-verified').classList.toggle('hidden', !(isVerified(chat.peer) || official));
+  $('#chat-verified').classList.toggle('hidden', !(isVerified(chat.peer) || official || chat.type === 'channel'));
   $('#chat-bot-badge').classList.toggle('hidden', !isBot(chat.peer));
   $('#chat-premium-badge').classList.toggle('hidden', !(chat.peer && chat.peer.premium));
   $('#chat-status').textContent = official ? 'официальный канал' : (group ? ((chat.member_count || 0) + (chat.type === 'channel' ? ' подписчиков' : ' участников')) : (isBot(chat.peer) ? 'Бот' : (chat.peer && chat.peer.online ? 'в сети' : 'написать сообщение')));
@@ -440,6 +440,9 @@ function renderMessages() {
     }
     if (chat.type === 'channel' && !commentThread) {
       actionHtml += '<button type="button" class="comments-btn" data-comments="' + esc(mid) + '">' + ico('comment', 16) + '<span>Комментарии' + (m.comments_count ? ' (' + m.comments_count + ')' : '') + '</span></button>';
+    }
+    if (m.action && m.action.type === 'join_channel' && m.action.channel_id) {
+      actionHtml += '<button type="button" class="join-channel-btn" data-join-channel="' + esc(m.action.channel_id) + '">Вступить в канал</button>';
     }
     html += '<div class="msg ' + (mine ? 'out' : 'in') + '" data-mid="' + esc(mid) + '"><div class="msg-bubble">' +
       head +
@@ -660,11 +663,7 @@ async function runGlobalSearch(q) {
   try {
     const data = await api('/api/chats/public?q=' + encodeURIComponent(q));
     const pub = Array.isArray(data.chats) ? data.chats : [];
-    if (pub.length) {
-      html += '<h4 style="margin:10px 4px 4px;color:var(--muted);font-size:13px">Группы и каналы</h4>' +
-        pub.map((c) => '<button type="button" class="user-row" data-join-chat="' + esc(c.id) + '">' + groupAvatarHTML(c, 'avatar-md') +
-          '<span style="flex:1;text-align:left"><b>' + esc(c.title || 'Группа') + '</b><span class="muted">' + (c.type === 'channel' ? 'Канал' : 'Группа') + ' · ' + (c.member_count || 0) + ' участников' + (c.description ? ' · ' + esc(c.description) : '') + '</span></span><span class="btn-small">Вступить</span></button>').join('');
-    }
+    html += publicChatsHTML(pub);
   } catch (e) { /* не критично */ }
   // чаты и сообщения (локально: список чатов + уже загруженные сообщения)
   const chatHits = chats.filter((c) => (chatName(c) + ' ' + userName(c.peer) + ' ' + ((c.last_message && c.last_message.text) || '')).toLowerCase().includes(ql));
@@ -686,16 +685,7 @@ async function runGlobalSearch(q) {
   }
   box.innerHTML = html || '<p class="muted">Ничего не найдено.</p>';
   $$('[data-open-chat]', box).forEach((b) => b.addEventListener('click', () => { closeOverlay('search-view'); openChat(b.dataset.openChat); }));
-  $$('[data-join-chat]', box).forEach((b) => b.addEventListener('click', async () => {
-    try {
-      const data = await api('/api/chats/' + encodeURIComponent(b.dataset.joinChat) + '/join', { method: 'POST' });
-      const chat = data.chat || data;
-      closeOverlay('search-view');
-      await loadChats();
-      if (chat && uid(chat)) openChat(uid(chat));
-      toast('Вы вступили в чат');
-    } catch (e) { toast(e.message, true); }
-  }));
+  wireJoinButtons(box);
   $$('.user-row[data-user-id]', box).forEach((b) => b.addEventListener('click', () => { closeOverlay('search-view'); createChatWith(b.dataset.userId); }));
 }
 
@@ -1063,6 +1053,36 @@ let createAvatarData = null;
 let groupSettingsId = null;
 let groupAvatarData = null;
 
+function publicChatsHTML(list) {
+  if (!list || !list.length) return '';
+  return '<h4 style="margin:10px 4px 4px;color:var(--muted);font-size:13px">Группы и каналы</h4>' +
+    list.map((c) => '<button type="button" class="user-row" data-join-chat="' + esc(c.id) + '">' + groupAvatarHTML(c, 'avatar-md') +
+      '<span style="flex:1;text-align:left"><b>' + esc(c.title || 'Группа') + (c.type === 'channel' ? '<span class="verified">✓</span>' : '') + '</b><span class="muted">' + (c.type === 'channel' ? 'Канал' : 'Группа') + ' · ' + (c.member_count || 0) + ' участников' + (c.description ? ' · ' + esc(c.description) : '') + '</span></span><span class="btn-small">Вступить</span></button>').join('');
+}
+function wireJoinButtons(box) {
+  $$('[data-join-chat]', box).forEach((b) => b.addEventListener('click', () => joinChannel(b.dataset.joinChat, true)));
+}
+async function joinChannel(channelId, fromSearch) {
+  try {
+    await api('/api/chats/' + encodeURIComponent(channelId) + '/join', { method: 'POST' });
+  } catch (e) {
+    if (!/уже участник/.test(e.message || '')) { toast(e.message, true); return; }
+  }
+  if (fromSearch) { closeOverlay('search-view'); const sb = $('#search-results'); if (sb) sb.classList.add('hidden'); }
+  await loadChats();
+  let target = findChat(channelId);
+  if (!target) {
+    try {
+      const d = await api('/api/chats/' + encodeURIComponent(channelId));
+      const c = d.chat || d;
+      chats.unshift(Object.assign({}, c, { peer: null, last_message: null, unread: 0 }));
+      renderChats();
+    } catch (e) { /* откроем по id как есть */ }
+  }
+  openChat(channelId);
+  toast('Вы вступили в канал');
+}
+
 async function openComments(postId) {
   const m = findMsg(postId);
   const chat = findChat(currentChatId);
@@ -1078,7 +1098,7 @@ async function openComments(postId) {
     } catch (e) { toast(e.message, true); return; }
   }
   await openChat(groupId);
-  commentThread = { postId: postId, postText: m.text || '', groupId: groupId };
+  commentThread = { postId: postId, postText: m.text || '', groupId: groupId, channelId: uid(chat) };
   $('#thread-bar-text').textContent = m.text || '';
   $('#thread-bar').classList.remove('hidden');
   await loadMessages(groupId, true);
@@ -1123,6 +1143,10 @@ async function submitCreateGroup() {
     const chat = data.chat || data;
     closeOverlay('create-group-view');
     await loadChats();
+    if (chat && uid(chat) && !findChat(uid(chat))) {
+      chats.unshift(Object.assign({}, chat, { peer: null, last_message: null, unread: 0 }));
+      renderChats();
+    }
     if (chat && uid(chat)) openChat(uid(chat));
     toast(createKind === 'channel' ? 'Канал создан' : 'Группа создана');
   } catch (e) { toast(e.message, true); }
@@ -1183,6 +1207,10 @@ async function saveGroupSettings() {
     const local = findChat(groupSettingsId);
     if (local) { local.title = chat.title; local.description = chat.description; local.avatar = chat.avatar; }
     renderChats();
+    if (String(currentChatId) === String(groupSettingsId)) {
+      $('#chat-name').textContent = chat.title || '';
+      $('#chat-avatar').outerHTML = groupAvatarHTML(chat, 'avatar-md').replace('class="avatar', 'id="chat-avatar" class="avatar');
+    }
     toast('Сохранено');
     openGroupSettings(groupSettingsId);
   } catch (e) { toast(e.message, true); }
@@ -1314,6 +1342,13 @@ function wire() {
       searchUsers(q).then((users) => {
         box.innerHTML = '<h4>Поиск людей</h4>' + (users.length ? users.map((u) => userRowHTML(u, 'Написать')).join('') : '<p class="muted small">Никого не найдено.</p>');
         $$('.user-row[data-user-id]', box).forEach((b) => b.addEventListener('click', () => { box.classList.add('hidden'); createChatWith(b.dataset.userId); }));
+        api('/api/chats/public?q=' + encodeURIComponent(q)).then((data) => {
+          const pub = Array.isArray(data.chats) ? data.chats : [];
+          if (pub.length) {
+            box.innerHTML += publicChatsHTML(pub);
+            wireJoinButtons(box);
+          }
+        }).catch(() => {});
       }).catch(() => { box.innerHTML = '<h4>Поиск людей</h4><p class="muted small">Поиск недоступен.</p>'; });
     } else box.classList.add('hidden');
   }, 350));
@@ -1352,6 +1387,8 @@ function wire() {
   msgsBox.addEventListener('click', (e) => {
     const plan = e.target.closest('[data-plan]');
     if (plan) { buyPremium(plan.dataset.plan); return; }
+    const jc = e.target.closest('[data-join-channel]');
+    if (jc) { joinChannel(jc.dataset.joinChannel); return; }
     const cm = e.target.closest('[data-comments]');
     if (cm) { openComments(cm.dataset.comments); return; }
     const chip = e.target.closest('[data-react]');
@@ -1384,12 +1421,8 @@ function wire() {
   $('#thread-bar-cancel').addEventListener('click', async () => {
     const t = commentThread;
     closeThread();
-    if (t) {
-      const cur = findChat(currentChatId);
-      const channelId = cur ? cur.linked_chat_id : null;
-      if (channelId && findChat(channelId)) openChat(channelId);
-      else await loadMessages(currentChatId, true);
-    }
+    if (t && t.channelId && findChat(t.channelId)) openChat(t.channelId);
+    else if (t) await loadMessages(currentChatId, true);
   });
 
   $('#chat-search-btn').addEventListener('click', openMsgSearch);

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark" data-accent="orange" data-chatbg="doodle">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>PlusChat — мессенджер</title>
+<meta name="description" content="PlusChat — быстрый и удобный мессенджер. Чаты, друзья, официальные уведомления.">
+<link rel="icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ AUTH ============ -->
+  <section id="auth-screen" class="auth-screen hidden">
+    <div class="auth-card">
+      <img id="auth-logo" class="auth-logo" src="logo.png" alt="PlusChat" onerror="this.style.display='none'">
+      <h1 class="auth-title">PlusChat</h1>
+      <p class="auth-sub">Быстрый мессенджер с официальными уведомлениями</p>
+
+      <div class="auth-tabs" role="tablist">
+        <button id="tab-login" class="auth-tab active" type="button">Вход</button>
+        <button id="tab-register" class="auth-tab" type="button">Регистрация</button>
+      </div>
+
+      <form id="auth-form" class="auth-form" autocomplete="on">
+        <div id="field-username" class="field hidden">
+          <label for="auth-username">Имя пользователя</label>
+          <input id="auth-username" type="text" placeholder="@username" autocomplete="username" maxlength="32">
+          <small class="field-hint">Латинские буквы, цифры и _. По нему вас найдут друзья.</small>
+        </div>
+        <div class="field">
+          <label for="auth-login">Email или имя пользователя</label>
+          <input id="auth-login" type="text" placeholder="you@example.com" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="auth-password">Пароль</label>
+          <input id="auth-password" type="password" placeholder="••••••••" autocomplete="current-password" required minlength="6">
+        </div>
+        <div id="field-password2" class="field hidden">
+          <label for="auth-password2">Пароль ещё раз</label>
+          <input id="auth-password2" type="password" placeholder="••••••••" autocomplete="new-password" minlength="6">
+        </div>
+        <p id="auth-error" class="auth-error hidden" role="alert"></p>
+        <button id="auth-submit" class="btn-primary btn-block" type="submit">Войти</button>
+      </form>
+
+      <p class="auth-note">Регистрируясь, вы сразу получаете официальный чат <b>PlusChat ✓</b> с приветствием и важными уведомлениями.</p>
+    </div>
+  </section>
+
+  <!-- ============ MAIN ============ -->
+  <section id="main-screen" class="main hidden">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-head">
+        <button id="profile-btn" class="me-chip" type="button" title="Мой профиль">
+          <span id="me-avatar" class="avatar avatar-md">?</span>
+          <span class="me-info">
+            <span id="me-name" class="me-name">…</span>
+            <span id="me-username" class="me-sub">@…</span>
+          </span>
+        </button>
+        <button id="new-chat-btn" class="icon-btn" type="button" title="Новый чат" aria-label="Новый чат">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="chat-search" type="search" placeholder="Поиск по чатам и сообщениям" autocomplete="off">
+      </div>
+
+      <div id="folder-chips" class="folder-chips"></div>
+
+      <div id="search-results" class="search-results hidden"></div>
+
+      <div id="chat-list" class="chat-list" role="list"></div>
+
+      <div id="chat-list-empty" class="list-empty hidden">
+        <p>Пока нет чатов</p>
+        <p class="muted">Нажмите «+», чтобы найти друга по @username</p>
+      </div>
+    </aside>
+
+    <!-- Chat / welcome area -->
+    <main id="content" class="content">
+      <!-- Welcome -->
+      <div id="welcome" class="welcome">
+        <img class="welcome-logo" src="logo.png" alt="PlusChat" onerror="this.style.display='none'">
+        <h2 data-i18n="welcome_title">С чего начнём?</h2>
+        <p class="muted" data-i18n="welcome_sub">Выберите чат слева или воспользуйтесь быстрыми действиями</p>
+        <div class="quick-grid">
+          <button class="quick-card" type="button" data-action="open-official">
+            <span class="quick-ico">✓</span>
+            <b>Официальный чат</b>
+            <span class="muted">PlusChat — новости и уведомления</span>
+          </button>
+          <button class="quick-card" type="button" data-action="new-chat">
+            <span class="quick-ico">＋</span>
+            <b>Найти друзей</b>
+            <span class="muted">Поиск людей по @username</span>
+          </button>
+          <button class="quick-card" type="button" data-action="open-settings">
+            <span class="quick-ico">⚙</span>
+            <b>Настройки</b>
+            <span class="muted">Оформление, уведомления, папки</span>
+          </button>
+          <button class="quick-card" type="button" data-action="open-profile">
+            <span class="quick-ico">◉</span>
+            <b>Мой профиль</b>
+            <span class="muted">Имя, описание, @username</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Chat view -->
+      <div id="chat-view" class="chat-view hidden">
+        <header class="chat-head">
+          <button id="chat-back" class="icon-btn back-btn" type="button" aria-label="Назад">←</button>
+          <span id="chat-avatar" class="avatar avatar-md">?</span>
+          <button id="chat-peer" class="chat-peer" type="button">
+            <span class="chat-peer-name"><span id="chat-name">…</span><span id="chat-verified" class="verified hidden" title="Проверенный аккаунт">✓</span></span>
+            <span id="chat-status" class="chat-status muted">…</span>
+          </button>
+          <div class="chat-head-actions">
+            <button id="chat-search-btn" class="icon-btn" type="button" title="Поиск по сообщениям" aria-label="Поиск по сообщениям">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            </button>
+            <button id="chat-menu-btn" class="icon-btn" type="button" title="О чате" aria-label="О чате">⋮</button>
+          </div>
+        </header>
+
+        <div id="msg-search-bar" class="msg-search-bar hidden">
+          <input id="msg-search-input" type="search" placeholder="Поиск по сообщениям…" autocomplete="off">
+          <span id="msg-search-count" class="muted"></span>
+          <button id="msg-search-close" class="icon-btn" type="button" aria-label="Закрыть поиск">✕</button>
+        </div>
+
+        <div id="messages" class="messages" aria-live="polite"></div>
+
+        <div id="official-note" class="official-note hidden">
+          🔒 Официальный чат PlusChat — только для чтения. Здесь публикуются новости и важные уведомления.
+        </div>
+
+        <form id="composer" class="composer">
+          <button id="emoji-btn" class="icon-btn" type="button" title="Эмодзи и стикеры" aria-label="Эмодзи">😊</button>
+          <div class="composer-pill">
+            <textarea id="msg-input" rows="1" placeholder="Сообщение…" maxlength="4000"></textarea>
+            <button id="send-btn" class="send-btn" type="submit" title="Отправить" aria-label="Отправить">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3.4 20.4 21.9 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87l.01 6.53Z"/></svg>
+            </button>
+          </div>
+        </form>
+        <div id="emoji-panel" class="emoji-panel hidden"></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ============ BOTTOM NAV (mobile) ============ -->
+  <nav id="bottom-nav" class="bottom-nav hidden">
+    <button class="nav-item active" type="button" data-nav="chats">
+      <span class="nav-ico">💬</span><span data-i18n="nav_chats">Чаты</span>
+      <span id="nav-unread" class="nav-badge hidden">0</span>
+    </button>
+    <button class="nav-item" type="button" data-nav="search">
+      <span class="nav-ico">🔍</span><span data-i18n="nav_search">Поиск</span>
+    </button>
+    <button class="nav-item" type="button" data-nav="settings">
+      <span class="nav-ico">⚙️</span><span data-i18n="nav_settings">Настройки</span>
+    </button>
+  </nav>
+
+  <!-- ============ SEARCH VIEW ============ -->
+  <section id="search-view" class="overlay-view hidden">
+    <div class="overlay-card">
+      <div class="overlay-head">
+        <h3>Поиск</h3>
+        <button class="icon-btn overlay-close" type="button" data-close="search-view" aria-label="Закрыть">✕</button>
+      </div>
+      <input id="global-search" type="search" placeholder="Люди, чаты, сообщения…" autocomplete="off">
+      <div id="global-results" class="global-results"></div>
+    </div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section id="settings-view" class="overlay-view hidden">
+    <div class="overlay-card settings-card">
+      <div class="overlay-head">
+        <h3>Настройки</h3>
+        <button class="icon-btn overlay-close" type="button" data-close="settings-view" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="settings-layout">
+        <nav id="settings-menu" class="settings-menu"></nav>
+        <div id="settings-body" class="settings-body"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ADMIN ============ -->
+  <section id="admin-view" class="overlay-view hidden">
+    <div class="overlay-card">
+      <div class="overlay-head">
+        <h3>Админ-панель</h3>
+        <button class="icon-btn overlay-close" type="button" data-close="admin-view" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="admin-block">
+        <h4>Рассылка официального уведомления</h4>
+        <p class="muted small">Сообщение придёт всем пользователям в официальный чат PlusChat.</p>
+        <textarea id="broadcast-text" rows="3" placeholder="Текст уведомления для всех пользователей…" maxlength="2000"></textarea>
+        <button id="broadcast-send" class="btn-primary" type="button">Отправить всем</button>
+        <p id="broadcast-status" class="muted small"></p>
+      </div>
+      <div class="admin-block">
+        <h4>Пользователи</h4>
+        <input id="admin-user-search" type="search" placeholder="Поиск по имени или @username…" autocomplete="off">
+        <div id="admin-users" class="admin-users"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PROFILE ============ -->
+  <section id="profile-view" class="overlay-view hidden">
+    <div class="overlay-card">
+      <div class="overlay-head">
+        <h3>Мой профиль</h3>
+        <button class="icon-btn overlay-close" type="button" data-close="profile-view" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="profile-edit">
+        <span id="profile-avatar" class="avatar avatar-lg">?</span>
+        <div class="field"><label for="profile-name">Имя</label><input id="profile-name" type="text" maxlength="64"></div>
+        <div class="field"><label for="profile-bio">О себе</label><textarea id="profile-bio" rows="3" maxlength="300" placeholder="Расскажите о себе…"></textarea></div>
+        <div class="field"><label>Имя пользователя</label><input id="profile-username" type="text" disabled></div>
+        <p id="profile-status" class="muted small"></p>
+        <button id="profile-save" class="btn-primary" type="button">Сохранить</button>
+        <button id="logout-btn" class="btn-ghost danger" type="button">Выйти из аккаунта</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ NEW CHAT ============ -->
+  <section id="newchat-view" class="overlay-view hidden">
+    <div class="overlay-card">
+      <div class="overlay-head">
+        <h3>Новый чат</h3>
+        <button class="icon-btn overlay-close" type="button" data-close="newchat-view" aria-label="Закрыть">✕</button>
+      </div>
+      <input id="newchat-search" type="search" placeholder="Введите @username или имя…" autocomplete="off">
+      <p class="muted small">Найдите друга по имени пользователя и начните переписку.</p>
+      <div id="newchat-results" class="user-results"></div>
+    </div>
+  </section>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <div id="api-banner" class="api-banner hidden">⚠️ Сервер PlusChat временно недоступен — сообщения не отправляются. Попробуйте позже.</div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

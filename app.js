@@ -511,17 +511,19 @@ function openForwardPicker(m) {
   openOverlay('forward-view');
 }
 async function doForwardToUser(userId) {
+  const m = findMsg(menuMsgId);
+  if (!m) { toast('Сообщение не найдено', true); return; }
   try {
     const data = await api('/api/chats', { method: 'POST', body: { user_id: userId } });
     const chat = data.chat || data;
     await loadChats();
-    doForward(uid(chat));
+    doForward(uid(chat), m);
   } catch (e) { toast(e.message, true); }
 }
-async function doForward(targetChatId) {
-  const m = findMsg(menuMsgId);
+async function doForward(targetChatId, msg) {
+  const m = msg || findMsg(menuMsgId);
   closeOverlay('forward-view');
-  if (!m) return;
+  if (!m) { toast('Сообщение не найдено', true); return; }
   const chat = findChat(targetChatId);
   try {
     await api('/api/chats/' + encodeURIComponent(targetChatId) + '/messages', {

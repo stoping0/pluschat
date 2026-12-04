@@ -88,7 +88,8 @@ label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px
   padding: 4px; border-radius: 12px; }
 .me-chip:hover { background: var(--hover); }
 .me-info { display: flex; flex-direction: column; min-width: 0; }
-.me-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-name { font-weight: 600; display: flex; align-items: center; min-width: 0; }
+#me-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .me-sub { font-size: 13px; color: var(--muted); }
 .icon-btn { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center;
   justify-content: center; color: var(--muted); flex: none; }
@@ -369,7 +370,7 @@ kbd { background: var(--bg-3); border: 1px solid var(--border); border-bottom-wi
 
 /* PlusCoin, боты, Premium */
 .bot-badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; line-height: 1; padding: 3px 6px; border-radius: 999px; background: var(--bg-3); color: var(--muted); border: 1px solid var(--border); margin-left: 6px; vertical-align: 1px; }
-.premium-badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 7px; border-radius: 999px; background: rgba(245, 197, 24, .16); color: #c9a227; border: 1px solid rgba(245, 197, 24, .45); margin-left: 6px; vertical-align: 1px; }
+.premium-badge { display: inline-flex; align-items: center; flex-shrink: 0; font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 7px; border-radius: 999px; background: rgba(245, 197, 24, .16); color: #c9a227; border: 1px solid rgba(245, 197, 24, .45); margin-left: 6px; vertical-align: 1px; }
 .coin-chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-3); color: var(--accent); font-weight: 700; font-size: 14px; cursor: pointer; flex-shrink: 0; }
 .coin-chip:hover { background: var(--bg-2); }
 .coin-card { display: flex; gap: 14px; align-items: center; padding: 18px; border-radius: 16px; background: var(--bg-3); border: 1px solid var(--border); margin: 6px 0 4px; }

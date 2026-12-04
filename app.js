@@ -546,17 +546,17 @@ function renderEmojiPanel() {
 
 /* ---------------- settings ---------------- */
 const SETTING_SECTIONS = [
-  { id: 'appearance', title: 'Оформление' },
-  { id: 'notifications', title: 'Уведомления и звук' },
-  { id: 'data', title: 'Данные и память' },
-  { id: 'privacy', title: 'Конфиденциальность' },
-  { id: 'general', title: 'Общие настройки' },
-  { id: 'folders', title: 'Папки чатов' },
-  { id: 'stickers', title: 'Стикеры и эмодзи' },
-  { id: 'devices', title: 'Устройства' },
-  { id: 'language', title: 'Язык' },
-  { id: 'hotkeys', title: 'Горячие клавиши' },
-  { id: 'premium', title: 'PlusChat Premium' },
+  { id: 'appearance', title: 'Оформление', icon: '🎨' },
+  { id: 'notifications', title: 'Уведомления и звук', icon: '🔔' },
+  { id: 'data', title: 'Данные и память', icon: '💾' },
+  { id: 'privacy', title: 'Конфиденциальность', icon: '🔒' },
+  { id: 'general', title: 'Общие настройки', icon: '⚙️' },
+  { id: 'folders', title: 'Папки чатов', icon: '📁' },
+  { id: 'stickers', title: 'Стикеры и эмодзи', icon: '😊' },
+  { id: 'devices', title: 'Устройства', icon: '📱' },
+  { id: 'language', title: 'Язык', icon: '🌐' },
+  { id: 'hotkeys', title: 'Горячие клавиши', icon: '⌨️' },
+  { id: 'premium', title: 'PlusChat Premium', icon: '⭐' },
 ];
 let activeSetting = 'appearance';
 const ACCENTS = [
@@ -581,8 +581,8 @@ function switchHTML(key, checked, label, sub) {
 }
 function renderSettings() {
   const menu = $('#settings-menu');
-  menu.innerHTML = SETTING_SECTIONS.map((s) => '<button type="button" data-sec="' + s.id + '" class="' + (s.id === activeSetting ? 'active' : '') + '">' + s.title + '</button>').join('') +
-    (me && me.is_admin ? '<button type="button" data-sec="admin">🛡 Админ-панель</button>' : '');
+  menu.innerHTML = SETTING_SECTIONS.map((s) => '<button type="button" data-sec="' + s.id + '" class="' + (s.id === activeSetting ? 'active' : '') + '"><span class="set-ico">' + s.icon + '</span>' + s.title + '</button>').join('') +
+    (me && me.is_admin ? '<button type="button" data-sec="admin"><span class="set-ico">🛡</span>Админ-панель</button>' : '');
   $$('button', menu).forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.sec === 'admin') { closeOverlay('settings-view'); openAdmin(); return; }
     activeSetting = b.dataset.sec; renderSettings();

@@ -264,7 +264,10 @@ function renderMe() {
   if (!me) return;
   $('#me-avatar').outerHTML = avatarHTML(me, 'avatar-md').replace('class="avatar', 'id="me-avatar" class="avatar');
   $('#me-name').textContent = displayName(me);
+  $('#me-premium-badge').classList.toggle('hidden', !(me.premium));
   $('#me-username').textContent = userName(me) ? '@' + userName(me) : '';
+  $('#profile-avatar').outerHTML = avatarHTML(me, 'avatar-lg').replace('class="avatar', 'id="profile-avatar" class="avatar');
+  $('#profile-premium').textContent = (me.premium_until && me.premium_until > Date.now()) ? 'Premium активен до ' + new Date(me.premium_until).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   $('#profile-avatar').outerHTML = avatarHTML(me, 'avatar-lg').replace('class="avatar', 'id="profile-avatar" class="avatar');
   $('#profile-name').value = me.display_name || '';
   $('#profile-bio').value = me.bio || '';

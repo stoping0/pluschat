@@ -492,7 +492,7 @@ function openForwardPicker(m) {
       '<span style="flex:1;min-width:0;text-align:left"><b>' + esc(chatName(c)) + '</b>' +
       '<span class="muted small" style="display:block">' + esc((c.last_message && c.last_message.text) || '') + '</span></span></button>'
     ).join('') : '<p class="muted">Пока нет чатов для пересылки.</p>';
-    $$('[data-forward-chat]', box).forEach((b) => b.addEventListener('click', () => doForward(b.dataset.forwardChat)));
+    $$('[data-forward-chat]', box).forEach((b) => b.addEventListener('click', () => doForward(b.dataset.forwardChat, m)));
   };
   renderChatsList();
   const input = $('#forward-search');
@@ -505,13 +505,13 @@ function openForwardPicker(m) {
       const users = await searchUsers(q);
       const list = users.filter((u) => !me || String(uid(u)) !== String(uid(me)));
       box.innerHTML = list.length ? list.map((u) => userRowHTML(u, 'Переслать')).join('') : '<p class="muted">Никого не найдено.</p>';
-      $$('.user-row[data-user-id]', box).forEach((b) => b.addEventListener('click', () => doForwardToUser(b.dataset.userId)));
+      $$('.user-row[data-user-id]', box).forEach((b) => b.addEventListener('click', () => doForwardToUser(b.dataset.userId, m)));
     } catch (e) { box.innerHTML = '<p class="muted">Поиск недоступен.</p>'; }
   }, 350);
   openOverlay('forward-view');
 }
-async function doForwardToUser(userId) {
-  const m = findMsg(menuMsgId);
+async function doForwardToUser(userId, msg) {
+  const m = msg || findMsg(menuMsgId);
   if (!m) { toast('Сообщение не найдено', true); return; }
   try {
     const data = await api('/api/chats', { method: 'POST', body: { user_id: userId } });

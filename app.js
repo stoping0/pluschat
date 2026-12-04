@@ -136,10 +136,16 @@ function avatarHTML(u, cls) {
   if (u && String(u.username || '').toLowerCase() === 'pluschat') {
     return '<span class="avatar ' + (cls || 'avatar-md') + '"><img src="logo.png" alt="PlusChat" onerror="this.outerHTML=\'<span>✓</span>\'"></span>';
   }
+  if (u && u.avatar) {
+    return '<span class="avatar ' + (cls || 'avatar-md') + '"><img src="' + esc(u.avatar) + '" alt=""></span>';
+  }
   const name = displayName(u);
   const initials = name.replace(/[^A-Za-zА-Яа-яЁё0-9 ]/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
   return '<span class="avatar ' + (cls || 'avatar-md') + '" style="background:' + avatarColor(name) + '">' + esc(initials) + '</span>';
 }
+function isBot(u) { return !!(u && u.role === 'bot'); }
+function botBadgeHTML(u) { return isBot(u) ? '<span class="bot-badge">Бот</span>' : ''; }
+function premiumBadgeHTML(u) { return (u && u.premium) ? '<span class="premium-badge">Premium</span>' : ''; }
 function fmtTime(ts) {
   if (!ts) return '';
   const d = new Date(typeof ts === 'number' ? ts : ts);
@@ -231,6 +237,7 @@ async function enterApp() {
   showMain();
   renderMe();
   await loadChats();
+  loadPlusCoin();
   startPolling();
 }
 async function boot() {
@@ -292,7 +299,7 @@ function renderChats() {
       avatarHTML(official ? { username: 'PlusChat', display_name: 'PlusChat' } : c.peer, 'avatar-md') +
       '<span class="chat-item-main">' +
         '<span class="chat-item-top"><span class="chat-item-name">' + esc(chatName(c)) +
-          (isVerified(c.peer) || official ? '<span class="verified">✓</span>' : '') + '</span>' +
+          (isVerified(c.peer) || official ? '<span class="verified">✓</span>' : '') + botBadgeHTML(c.peer) + premiumBadgeHTML(c.peer) + '</span>' +
           '<span class="chat-item-time">' + esc(fmtTime(last.created_at)) + '</span></span>' +
         '<span class="chat-item-preview"><span class="chat-item-text">' + esc(last.text || (official ? 'Официальный чат PlusChat' : 'Нет сообщений')) + '</span>' +
           (unread ? '<span class="unread-badge">' + unread + '</span>' : '') + '</span>' +
@@ -339,7 +346,9 @@ async function openChat(id) {
   $('#chat-avatar').outerHTML = avatarHTML(official ? { username: 'PlusChat', display_name: 'PlusChat' } : chat.peer, 'avatar-md').replace('class="avatar', 'id="chat-avatar" class="avatar');
   $('#chat-name').textContent = chatName(chat);
   $('#chat-verified').classList.toggle('hidden', !(isVerified(chat.peer) || official));
-  $('#chat-status').textContent = official ? 'официальный канал' : (chat.peer && chat.peer.online ? 'в сети' : 'написать сообщение');
+  $('#chat-bot-badge').classList.toggle('hidden', !isBot(chat.peer));
+  $('#chat-premium-badge').classList.toggle('hidden', !(chat.peer && chat.peer.premium));
+  $('#chat-status').textContent = official ? 'официальный канал' : (isBot(chat.peer) ? 'Бот' : (chat.peer && chat.peer.online ? 'в сети' : 'написать сообщение'));
   $('#official-note').classList.toggle('hidden', !official);
   $('#composer').classList.toggle('disabled', official);
   $('#msg-input').disabled = official;
@@ -395,12 +404,18 @@ function renderMessages() {
         '<button type="button" class="react-chip' + (r.mine ? ' mine' : '') + '" data-react="' + esc(r.emoji) + '" data-mid="' + esc(mid) + '">' + esc(r.emoji) + ' <span>' + (r.count || 1) + '</span></button>'
       ).join('') + '</div>';
     }
+    let actionHtml = '';
+    if (m.action && m.action.type === 'premium_plans' && Array.isArray(m.action.plans)) {
+      actionHtml = '<div class="msg-actions">' + m.action.plans.map((p) =>
+        '<button type="button" class="plan-btn" data-plan="' + esc(p.id) + '"><span>' + esc(p.label) + '</span><b>' + esc(String(p.price)) + ' PlusCoin</b></button>'
+      ).join('') + '</div>';
+    }
     html += '<div class="msg ' + (mine ? 'out' : 'in') + '" data-mid="' + esc(mid) + '"><div class="msg-bubble">' +
       head +
       text +
       '<span class="msg-meta"><span>' + esc(fmtTime(m.created_at)) + '</span>' +
       (mine ? '<span class="ticks' + (read ? ' read' : '') + '">' + (read ? '✓✓' : '✓') + '</span>' : '') +
-      '</span>' + reacts + '</div></div>';
+      '</span>' + reacts + actionHtml + '</div></div>';
   });
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
   box.innerHTML = html;
@@ -578,7 +593,7 @@ function userRowHTML(u, action) {
   return '<button type="button" class="user-row" data-user-id="' + esc(uid(u)) + '" data-username="' + esc(userName(u)) + '">' +
     avatarHTML(u, 'avatar-md') +
     '<span style="flex:1;min-width:0;text-align:left"><b>' + esc(displayName(u)) +
-    (isVerified(u) ? '<span class="verified">✓</span>' : '') + '</b>' +
+    (isVerified(u) ? '<span class="verified">✓</span>' : '') + botBadgeHTML(u) + premiumBadgeHTML(u) + '</b>' +
     '<span class="muted">@' + esc(userName(u)) + (u.bio ? ' · ' + esc(u.bio) : '') + '</span></span>' +
     (action ? '<span class="btn-small">' + action + '</span>' : '') + '</button>';
 }
@@ -681,7 +696,9 @@ var ICON_PATHS = {
   command: '<path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/>',
   star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
-  zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>'
+  zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  coin: '<circle cx="12" cy="12" r="10"/><path d="M12 6v12M15.5 9.5c-.7-1-2-1.5-3.5-1.5-2 0-3.5 1-3.5 2.5 0 3.5 7 1.5 7 5 0 1.5-1.5 2.5-3.5 2.5-1.5 0-2.8-.5-3.5-1.5"/>',
+  bot: '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="13" r="1" fill="currentColor"/><circle cx="15" cy="13" r="1" fill="currentColor"/><path d="M9 16h6"/>'
 };
 function ico(name, size) {
   var s = size || 20;
@@ -701,6 +718,8 @@ const SETTING_SECTIONS = [
   { id: 'language', title: 'Язык', icon: 'globe' },
   { id: 'hotkeys', title: 'Горячие клавиши', icon: 'command' },
   { id: 'premium', title: 'PlusChat Premium', icon: 'star' },
+  { id: 'pluscoin', title: 'PlusCoin', icon: 'coin' },
+  { id: 'mybots', title: 'Мои боты', icon: 'bot' },
 ];
 let activeSetting = 'appearance';
 const ACCENTS = [
@@ -810,12 +829,32 @@ function renderSettings() {
       '<tr><td>Закрыть окно / вернуться к чатам</td><td><kbd>Esc</kbd></td></tr>' +
       '<tr><td>Эмодзи и стикеры</td><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td></tr></table>';
   } else if (activeSetting === 'premium') {
+    const prem = (me && me.premium_until) || 0;
     body.innerHTML = '<h4>PlusChat Premium</h4><div class="premium-hero"><div class="big">' + ico('star', 40) + '</div>' +
       '<p><b>PlusChat Premium</b> — больше возможностей для тех, кто живёт в мессенджере.</p></div>' +
       '<div class="premium-list">' + ico('smile', 16) + 'Эксклюзивные стикеры и реакции<br>' + ico('zap', 16) + 'Приоритетная доставка и увеличенные лимиты<br>' + ico('sliders', 16) + 'Особые темы оформления и значок Premium<br>' + ico('folder', 16) + 'Безлимитные папки чатов и закреплённые чаты</div>' +
-      '<button type="button" class="btn-primary btn-block" id="premium-btn">Оформить Premium</button>' +
-      '<p class="muted small" style="text-align:center;margin-top:10px">Оплата появится в следующем обновлении — следите за новостями в официальном чате PlusChat ✓</p>';
-    $('#premium-btn', body).addEventListener('click', () => toast('Оформление Premium скоро появится. Новости — в официальном чате PlusChat ✓'));
+      (prem > Date.now() ? '<p style="text-align:center"><b>Premium активен до ' + new Date(prem).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) + '</b></p>' : '') +
+      '<button type="button" class="btn-primary btn-block" id="premium-btn">Оформить Premium за PlusCoin</button>' +
+      '<p class="muted small" style="text-align:center;margin-top:10px">Бот Premium покажет тарифы: 1 месяц — 50, 3 месяца — 120, 12 месяцев — 400 PlusCoin. Кнопка «Оплатить» — под сообщением бота.</p>';
+    $('#premium-btn', body).addEventListener('click', () => { closeOverlay('settings-view'); createChatWith('premium-bot'); });
+  } else if (activeSetting === 'pluscoin') {
+    const bal = pluscoin ? pluscoin.balance : (me ? me.pluscoins || 0 : 0);
+    const prem = pluscoin ? pluscoin.premium_until : (me ? me.premium_until || 0 : 0);
+    body.innerHTML = '<h4>PlusCoin</h4>' +
+      '<div class="coin-card"><div class="coin-ico">' + ico('coin', 36) + '</div>' +
+      '<div><div class="coin-balance">' + esc(String(bal)) + '</div><div class="muted small">виртуальная валюта PlusChat</div></div></div>' +
+      '<div class="set-row"><div class="set-label"><b>Premium</b><span>' + (prem > Date.now() ? 'Активен до ' + new Date(prem).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Не оформлен') + '</span></div>' +
+      '<button type="button" class="btn-small" id="coin-premium-btn">Купить</button></div>' +
+      '<h4 style="margin-top:20px">Задания</h4><p class="muted small">Выполняйте задания и получайте PlusCoin. Ежедневные обновляются каждый день.</p>' +
+      '<div id="tasks-list">' + (pluscoin ? pluscoin.tasks.map((t) => taskRowHTML(t)).join('') : '<p class="muted">Загрузка…</p>') + '</div>';
+    $('#coin-premium-btn', body).addEventListener('click', () => { closeOverlay('settings-view'); createChatWith('premium-bot'); });
+    $$('[data-claim]', body).forEach((b) => b.addEventListener('click', () => claimTask(b.dataset.claim, b)));
+    if (!pluscoin) loadPlusCoin();
+  } else if (activeSetting === 'mybots') {
+    body.innerHTML = '<h4>Мои боты</h4><p class="muted small">Боты, которых вы создали. Аватар, имя и описание — здесь, команды и создание — в чате с PlusBots (/create, /mybots, /help).</p><div id="mybots-list">Загрузка…</div>' +
+      '<button type="button" class="btn-primary btn-block" id="mybots-create" style="margin-top:14px">Создать бота</button>';
+    $('#mybots-create', body).addEventListener('click', () => { closeOverlay('settings-view'); createChatWith('plusbots'); });
+    loadMyBots();
   }
   // общие переключатели
   $$('input[data-set]', body).forEach((inp) => inp.addEventListener('change', () => {
@@ -847,6 +886,117 @@ function bindFolderRows(body) {
     if (!cb.checked) f.chatIds = f.chatIds.filter((id) => String(id) !== String(cb.value));
     saveSettings(); renderSettings(); renderFolderChips();
   }));
+}
+
+/* ---------------- PlusCoin / Premium / боты ---------------- */
+let pluscoin = null;
+let botAvatarTarget = null;
+async function loadPlusCoin() {
+  try {
+    const data = await api('/api/pluscoin');
+    pluscoin = data;
+    const bal = $('#coin-balance');
+    if (bal) bal.textContent = data.balance || 0;
+    if (me) { me.pluscoins = data.balance || 0; me.premium_until = data.premium_until || 0; me.premium = (data.premium_until || 0) > Date.now(); }
+    if (activeSetting === 'pluscoin') renderSettings();
+  } catch (e) { /* тихо */ }
+}
+function taskRowHTML(t) {
+  const done = t.status === 'claimed';
+  const avail = t.status === 'available';
+  return '<div class="set-row"><div class="set-label"><b>' + esc(t.title) + '</b><span>' + esc(t.desc) + (t.progress ? ' · ' + esc(t.progress) : '') + '</span></div>' +
+    '<span style="display:flex;gap:8px;align-items:center"><b style="color:var(--accent)">+' + t.reward + '</b>' +
+    (done ? '<span class="muted small">Получено</span>' : (avail ? '<button type="button" class="btn-small" data-claim="' + esc(t.id) + '">Забрать</button>' : '<span class="muted small">Не выполнено</span>')) +
+    '</span></div>';
+}
+async function claimTask(taskId, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const data = await api('/api/pluscoin/tasks/' + encodeURIComponent(taskId) + '/claim', { method: 'POST' });
+    toast('Получено +' + data.reward + ' PlusCoin');
+    await loadPlusCoin();
+  } catch (e) { toast(e.message, true); if (btn) btn.disabled = false; }
+}
+async function buyPremium(planId) {
+  try {
+    const data = await api('/api/premium/buy', { method: 'POST', body: { plan: planId } });
+    toast('Premium активирован до ' + new Date(data.premium_until).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }));
+    if (me) { me.premium = true; me.premium_until = data.premium_until; }
+    await loadPlusCoin();
+    if (currentChatId) await loadMessages(currentChatId);
+    renderChats();
+  } catch (e) { toast(e.message, true); }
+}
+async function renderBotsDirectory() {
+  const box = $('#bots-list');
+  if (!box) return;
+  try {
+    const data = await api('/api/bots');
+    const bots = Array.isArray(data) ? data : (data.bots || []);
+    if (!bots.length) { box.innerHTML = '<p class="muted small">Ботов пока нет.</p>'; return; }
+    box.innerHTML = bots.map((u) => userRowHTML(u, 'Открыть')).join('');
+    $$('.user-row[data-user-id]', box).forEach((b) => b.addEventListener('click', () => { closeOverlay('search-view'); createChatWith(b.dataset.userId); }));
+  } catch (e) { box.innerHTML = '<p class="muted small">Не удалось загрузить ботов.</p>'; }
+}
+function botEditHTML(b) {
+  const tok = b.bot_token || '';
+  return '<div class="bot-edit" data-bot="' + esc(uid(b)) + '">' +
+    '<div class="bot-edit-head">' + avatarHTML(b, 'avatar-md') +
+    '<div style="flex:1;min-width:0"><b>' + esc(displayName(b)) + '</b><span class="muted"> @' + esc(userName(b)) + '</span></div>' +
+    '<button type="button" class="btn-small" data-bot-avatar="' + esc(uid(b)) + '">Фото</button></div>' +
+    '<div class="field"><label>Имя</label><input type="text" data-bot-name="' + esc(uid(b)) + '" value="' + esc(displayName(b)) + '" maxlength="64"></div>' +
+    '<div class="field"><label>Описание</label><textarea rows="2" data-bot-bio="' + esc(uid(b)) + '" maxlength="500">' + esc(b.bio || '') + '</textarea></div>' +
+    '<div class="field"><label>Токен Bot API</label><div class="token-row"><code id="bot-token-' + esc(uid(b)) + '" data-full="' + esc(tok) + '">' + (tok ? tok.slice(0, 8) + '…' : '—') + '</code>' +
+    '<button type="button" class="btn-small" data-bot-token-show="' + esc(uid(b)) + '">Показать</button>' +
+    '<button type="button" class="btn-small" data-bot-token-regen="' + esc(uid(b)) + '">Обновить</button></div></div>' +
+    '<button type="button" class="btn-primary" data-bot-save="' + esc(uid(b)) + '">Сохранить</button></div>';
+}
+async function loadMyBots() {
+  const box = $('#mybots-list');
+  if (!box) return;
+  try {
+    const data = await api('/api/bots/mine');
+    const bots = Array.isArray(data) ? data : (data.bots || []);
+    if (!bots.length) { box.innerHTML = '<p class="muted">У вас пока нет ботов. Создайте первого: напишите /create в чате с PlusBots.</p>'; return; }
+    box.innerHTML = bots.map((b) => botEditHTML(b)).join('');
+    $$('[data-bot-avatar]', box).forEach((btn) => btn.addEventListener('click', () => { botAvatarTarget = btn.dataset.botAvatar; $('#bot-avatar-file').click(); }));
+    $$('[data-bot-save]', box).forEach((btn) => btn.addEventListener('click', () => saveBot(btn.dataset.botSave)));
+    $$('[data-bot-token-show]', box).forEach((btn) => btn.addEventListener('click', () => {
+      const el = $('#bot-token-' + btn.dataset.botTokenShow);
+      if (el) el.textContent = el.dataset.full || '—';
+    }));
+    $$('[data-bot-token-regen]', box).forEach((btn) => btn.addEventListener('click', async () => {
+      try { await api('/api/bots/' + encodeURIComponent(btn.dataset.botTokenRegen) + '/token', { method: 'POST' }); toast('Токен обновлён'); loadMyBots(); } catch (e) { toast(e.message, true); }
+    }));
+  } catch (e) { box.innerHTML = '<p class="muted">Не удалось загрузить ботов.</p>'; }
+}
+async function saveBot(botId) {
+  const nameEl = document.querySelector('[data-bot-name="' + botId + '"]');
+  const bioEl = document.querySelector('[data-bot-bio="' + botId + '"]');
+  try {
+    await api('/api/bots/' + encodeURIComponent(botId), { method: 'PATCH', body: { display_name: nameEl ? nameEl.value.trim() : undefined, bio: bioEl ? bioEl.value : undefined } });
+    toast('Бот обновлён');
+    loadMyBots(); renderChats();
+  } catch (e) { toast(e.message, true); }
+}
+function resizeAvatar(file, cb) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 256;
+      const scale = Math.min(1, size / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      cb(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => toast('Не удалось прочитать картинку', true);
+    img.src = reader.result;
+  };
+  reader.onerror = () => toast('Не удалось прочитать файл', true);
+  reader.readAsDataURL(file);
 }
 
 /* ---------------- devices ---------------- */
@@ -932,6 +1082,35 @@ function wire() {
 
   $('#profile-btn').addEventListener('click', () => { renderMe(); openOverlay('profile-view'); });
   $('#profile-save').addEventListener('click', saveProfile);
+  $('#coin-chip').addEventListener('click', () => { activeSetting = 'pluscoin'; renderSettings(); openOverlay('settings-view'); });
+  $('#avatar-change-btn').addEventListener('click', () => $('#avatar-file').click());
+  $('#avatar-file').addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    resizeAvatar(f, async (dataUrl) => {
+      try {
+        const data = await api('/api/me', { method: 'PATCH', body: { avatar: dataUrl } });
+        me = data.user;
+        renderMe(); renderChats();
+        toast('Аватарка обновлена');
+        if (pluscoin) loadPlusCoin();
+      } catch (err) { toast(err.message, true); }
+    });
+    e.target.value = '';
+  });
+  $('#bot-avatar-file').addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f || !botAvatarTarget) return;
+    const botId = botAvatarTarget;
+    resizeAvatar(f, async (dataUrl) => {
+      try {
+        await api('/api/bots/' + encodeURIComponent(botId), { method: 'PATCH', body: { avatar: dataUrl } });
+        toast('Аватарка бота обновлена');
+        loadMyBots(); renderChats();
+      } catch (err) { toast(err.message, true); }
+    });
+    e.target.value = '';
+  });
   $('#logout-btn').addEventListener('click', () => { closeOverlay('profile-view'); logout(); });
   $('#new-chat-btn').addEventListener('click', () => openOverlay('newchat-view'));
   $('#chat-back').addEventListener('click', closeChat);
@@ -982,6 +1161,8 @@ function wire() {
   });
   msgsBox.addEventListener('scroll', () => closeMsgMenu(), { passive: true });
   msgsBox.addEventListener('click', (e) => {
+    const plan = e.target.closest('[data-plan]');
+    if (plan) { buyPremium(plan.dataset.plan); return; }
     const chip = e.target.closest('[data-react]');
     if (chip) { toggleReaction(chip.dataset.mid, chip.dataset.react); return; }
     const q = e.target.closest('[data-reply-scroll]');
@@ -1042,7 +1223,7 @@ function wire() {
     b.classList.add('active');
     const nav = b.dataset.nav;
     if (nav === 'chats') { closeAllOverlays(); closeChat(); }
-    else if (nav === 'search') openOverlay('search-view');
+    else if (nav === 'search') { renderBotsDirectory(); openOverlay('search-view'); }
     else if (nav === 'settings') { activeSetting = 'appearance'; renderSettings(); openOverlay('settings-view'); }
   }));
 

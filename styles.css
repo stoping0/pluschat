@@ -366,3 +366,21 @@ kbd { background: var(--bg-3); border: 1px solid var(--border); border-bottom-wi
   .auth-card { padding: 26px 20px; }
   .accent-grid, .bg-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* PlusCoin, боты, Premium */
+.bot-badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; line-height: 1; padding: 3px 6px; border-radius: 999px; background: var(--bg-3); color: var(--muted); border: 1px solid var(--border); margin-left: 6px; vertical-align: 1px; }
+.premium-badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 7px; border-radius: 999px; background: rgba(245, 197, 24, .16); color: #c9a227; border: 1px solid rgba(245, 197, 24, .45); margin-left: 6px; vertical-align: 1px; }
+.coin-chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-3); color: var(--accent); font-weight: 700; font-size: 14px; cursor: pointer; flex-shrink: 0; }
+.coin-chip:hover { background: var(--bg-2); }
+.coin-card { display: flex; gap: 14px; align-items: center; padding: 18px; border-radius: 16px; background: var(--bg-3); border: 1px solid var(--border); margin: 6px 0 4px; }
+.coin-ico { color: var(--accent); display: flex; }
+.coin-balance { font-size: 30px; font-weight: 800; line-height: 1.1; }
+.msg-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.plan-btn { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-2); color: var(--text); font-size: 14px; cursor: pointer; text-align: left; }
+.plan-btn:hover { border-color: var(--accent); }
+.plan-btn b { color: var(--accent); white-space: nowrap; }
+.bot-edit { border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 12px; background: var(--bg-2); }
+.bot-edit-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.token-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.token-row code { font-size: 12px; background: var(--bg-3); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; word-break: break-all; flex: 1; min-width: 120px; }
+#avatar-change-btn { align-self: center; margin-bottom: 12px; }

@@ -385,3 +385,19 @@ kbd { background: var(--bg-3); border: 1px solid var(--border); border-bottom-wi
 .token-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .token-row code { font-size: 12px; background: var(--bg-3); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; word-break: break-all; flex: 1; min-width: 120px; }
 #avatar-change-btn { align-self: center; margin-bottom: 12px; }
+
+  /* ---- Группы, каналы, комментарии ---- */
+  .create-kind { display: flex; gap: 8px; margin-bottom: 12px; }
+  .create-kind .btn-small { flex: 1; text-align: center; }
+  .picked-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .picked-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 6px 4px 10px; font-size: 13px; }
+  .picked-chip button { border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 12px; }
+  .members-list { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+  .member-row { display: flex; align-items: center; gap: 10px; padding: 6px 4px; }
+  .member-row b { display: block; font-size: 14px; }
+  .member-row .muted { display: block; font-size: 12px; }
+  .member-row .btn-small { flex-shrink: 0; }
+  .msg-sender { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .comments-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer; }
+  .comments-btn:hover { color: var(--text); border-color: var(--text); }
+  .btn-ghost.danger { color: #e5484d; border-color: rgba(229,72,77,.4); }

@@ -23,6 +23,10 @@ let activeFolder = 'all';
 let msgFilter = '';
 let chatPoll = null, listPoll = null;
 let lastSeenMsgIds = {};
+let replyTo = null; // сообщение, на которое отвечаем
+let menuMsgId = null; // сообщение, для которого открыто меню
+let menuOpenedAt = 0; // когда открыто меню (защита от закрытия синтетическим кликом после долгого нажатия)
+const REACT_EMOJIS = ['👍', '❤️', '🔥', '🎉', '😂', '😮', '😢', '🙏'];
 
 const DEFAULT_SETTINGS = {
   theme: 'system', accent: 'orange', chatBg: 'solid', fontSize: 15,
@@ -342,6 +346,8 @@ async function openChat(id) {
   $('#send-btn').disabled = official;
   $('#msg-input').placeholder = official ? 'Официальный чат — только для чтения' : 'Сообщение…';
   closeMsgSearch();
+  cancelReply();
+  closeMsgMenu();
   renderChats();
   await loadMessages(currentChatId, true);
   markRead(currentChatId);
@@ -352,6 +358,12 @@ function closeChat() {
   $('#welcome').classList.remove('hidden');
   document.body.classList.remove('chat-open');
   renderChats();
+}
+function senderNameOf(m) {
+  const sid = m.sender_id || (m.sender && uid(m.sender)) || m.sender;
+  if (me && String(sid) === String(uid(me))) return 'Вы';
+  if (currentPeer && String(sid) === String(uid(currentPeer))) return displayName(currentPeer);
+  return 'Пользователь';
 }
 function renderMessages() {
   const box = $('#messages');
@@ -368,12 +380,27 @@ function renderMessages() {
     const mine = me && String(senderId) === String(uid(me));
     const read = m.read === true || m.status === 'read';
     const text = msgFilter ? highlight(m.text || '', msgFilter) : esc(m.text || '');
-    html += '<div class="msg ' + (mine ? 'out' : 'in') + '"><div class="msg-bubble">' +
-      (!mine && currentPeer && !isOfficialChat(findChat(currentChatId) || {}) ? '' : '') +
+    const mid = uid(m);
+    let head = '';
+    if (m.forwarded_from) head += '<div class="msg-forwarded">Переслано от ' + esc(m.forwarded_from) + '</div>';
+    if (m.reply_to) {
+      const orig = m.reply || msgs.find((x) => uid(x) === m.reply_to);
+      const rName = orig ? (orig.sender_name || senderNameOf(orig)) : 'Сообщение';
+      const rText = orig ? (orig.text || '') : '';
+      head += '<div class="msg-quote" data-reply-scroll="' + esc(m.reply_to) + '"><span class="msg-quote-name">' + esc(rName) + '</span><span class="msg-quote-text">' + esc(rText) + '</span></div>';
+    }
+    let reacts = '';
+    if (Array.isArray(m.reactions) && m.reactions.length) {
+      reacts = '<div class="msg-reactions">' + m.reactions.map((r) =>
+        '<button type="button" class="react-chip' + (r.mine ? ' mine' : '') + '" data-react="' + esc(r.emoji) + '" data-mid="' + esc(mid) + '">' + esc(r.emoji) + ' <span>' + (r.count || 1) + '</span></button>'
+      ).join('') + '</div>';
+    }
+    html += '<div class="msg ' + (mine ? 'out' : 'in') + '" data-mid="' + esc(mid) + '"><div class="msg-bubble">' +
+      head +
       text +
       '<span class="msg-meta"><span>' + esc(fmtTime(m.created_at)) + '</span>' +
       (mine ? '<span class="ticks' + (read ? ' read' : '') + '">' + (read ? '✓✓' : '✓') + '</span>' : '') +
-      '</span></div></div>';
+      '</span>' + reacts + '</div></div>';
   });
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
   box.innerHTML = html;
@@ -423,12 +450,15 @@ async function sendMessage(text) {
   if (chat && isOfficialChat(chat)) { toast('Официальный чат — только для чтения.', true); return; }
   const input = $('#msg-input');
   input.value = ''; autoGrow(input);
+  const body = { text };
+  if (replyTo) body.reply_to = uid(replyTo);
   try {
-    const data = await api('/api/chats/' + encodeURIComponent(currentChatId) + '/messages', { method: 'POST', body: { text } });
+    const data = await api('/api/chats/' + encodeURIComponent(currentChatId) + '/messages', { method: 'POST', body });
     const msg = data.message || data;
     const arr = messagesCache[currentChatId] || [];
     if (msg && uid(msg) && !arr.some((m) => uid(m) === uid(msg))) arr.push(msg);
     messagesCache[currentChatId] = arr;
+    cancelReply();
     renderMessages();
     $('#messages').scrollTop = $('#messages').scrollHeight;
     if (chat) { chat.last_message = msg; renderChats(); }
@@ -437,6 +467,71 @@ async function sendMessage(text) {
     input.value = text; // вернуть текст, чтобы не потерять
   }
 }
+
+/* ---------------- ответ / пересылка / реакции ---------------- */
+function findMsg(mid) { return (messagesCache[currentChatId] || []).find((m) => uid(m) === mid); }
+function startReply(m) {
+  replyTo = m;
+  $('#reply-bar-name').textContent = senderNameOf(m);
+  $('#reply-bar-text').textContent = m.text || '';
+  $('#reply-bar').classList.remove('hidden');
+  $('#msg-input').focus();
+}
+function cancelReply() {
+  replyTo = null;
+  $('#reply-bar').classList.add('hidden');
+}
+function openForwardPicker(m) {
+  menuMsgId = uid(m);
+  const box = $('#forward-results');
+  const list = chats.filter((c) => !isOfficialChat(c));
+  box.innerHTML = list.length ? list.map((c) =>
+    '<button type="button" class="user-row" data-forward-chat="' + esc(uid(c)) + '">' +
+    avatarHTML(c.peer || {}, 'avatar-md') +
+    '<span style="flex:1;min-width:0;text-align:left"><b>' + esc(chatName(c)) + '</b>' +
+    '<span class="muted small" style="display:block">' + esc((c.last_message && c.last_message.text) || '') + '</span></span></button>'
+  ).join('') : '<p class="muted">Пока нет чатов для пересылки.</p>';
+  $$('[data-forward-chat]', box).forEach((b) => b.addEventListener('click', () => doForward(b.dataset.forwardChat)));
+  openOverlay('forward-view');
+}
+async function doForward(targetChatId) {
+  const m = findMsg(menuMsgId);
+  closeOverlay('forward-view');
+  if (!m) return;
+  const chat = findChat(targetChatId);
+  try {
+    await api('/api/chats/' + encodeURIComponent(targetChatId) + '/messages', {
+      method: 'POST', body: { text: m.text || '', forwarded_from: senderNameOf(m) }
+    });
+    toast('Переслано в чат «' + chatName(chat) + '»');
+    if (String(targetChatId) === String(currentChatId)) loadMessages(currentChatId);
+    loadChats();
+  } catch (e) { toast(e.message, true); }
+}
+async function toggleReaction(mid, emoji) {
+  try {
+    const data = await api('/api/messages/' + encodeURIComponent(mid) + '/react', { method: 'POST', body: { emoji } });
+    const m = findMsg(mid);
+    if (m) m.reactions = data.reactions || [];
+    renderMessages();
+  } catch (e) { toast(e.message, true); }
+}
+function openMsgMenu(mid, x, y) {
+  const m = findMsg(mid);
+  if (!m) return;
+  menuMsgId = mid;
+  const menu = $('#msg-menu');
+  menu.innerHTML = '<div class="msg-menu-reactions">' + REACT_EMOJIS.map((e) =>
+    '<button type="button" data-menu-react="' + e + '">' + e + '</button>').join('') + '</div>' +
+    '<button type="button" class="msg-menu-item" data-menu-action="reply"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>Ответить</button>' +
+    '<button type="button" class="msg-menu-item" data-menu-action="forward"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>Переслать</button>';
+  menu.classList.remove('hidden');
+  menuOpenedAt = Date.now();
+  const w = Math.min(menu.offsetWidth || 240, 280), h = menu.offsetHeight || 160;
+  menu.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + 'px';
+  menu.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + 'px';
+}
+function closeMsgMenu() { $('#msg-menu').classList.add('hidden'); menuMsgId = null; }
 
 /* ---------------- polling ---------------- */
 function startPolling() {
@@ -838,6 +933,56 @@ function wire() {
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#emoji-panel') && !e.target.closest('#emoji-btn')) $('#emoji-panel').classList.add('hidden');
   });
+
+  // долгое нажатие / правый клик по сообщению — меню: ответить, переслать, реакция
+  let lpTimer = null, lpStart = null, lpMid = null;
+  const msgsBox = $('#messages');
+  msgsBox.addEventListener('contextmenu', (e) => {
+    const el = e.target.closest('.msg');
+    if (!el) return;
+    e.preventDefault();
+    openMsgMenu(el.dataset.mid, e.clientX, e.clientY);
+  });
+  msgsBox.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('.msg');
+    if (!el || e.target.closest('.react-chip') || e.target.closest('.msg-quote')) return;
+    lpMid = el.dataset.mid; lpStart = { x: e.clientX, y: e.clientY };
+    clearTimeout(lpTimer);
+    lpTimer = setTimeout(() => { openMsgMenu(lpMid, lpStart.x, lpStart.y); lpTimer = null; }, 500);
+  });
+  ['pointerup', 'pointercancel'].forEach((ev) => msgsBox.addEventListener(ev, () => { clearTimeout(lpTimer); lpTimer = null; lpStart = null; }));
+  msgsBox.addEventListener('pointermove', (e) => {
+    if (lpStart && Math.hypot(e.clientX - lpStart.x, e.clientY - lpStart.y) > 10) { clearTimeout(lpTimer); lpTimer = null; lpStart = null; }
+  });
+  msgsBox.addEventListener('scroll', () => closeMsgMenu(), { passive: true });
+  msgsBox.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-react]');
+    if (chip) { toggleReaction(chip.dataset.mid, chip.dataset.react); return; }
+    const q = e.target.closest('[data-reply-scroll]');
+    if (q) {
+      const target = msgsBox.querySelector('[data-mid="' + q.dataset.replyScroll + '"]');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.classList.remove('msg-flash'); void target.offsetWidth; target.classList.add('msg-flash');
+      }
+    }
+  });
+  $('#msg-menu').addEventListener('click', (e) => {
+    const r = e.target.closest('[data-menu-react]');
+    if (r) { const mid = menuMsgId; closeMsgMenu(); toggleReaction(mid, r.dataset.menuReact); return; }
+    const a = e.target.closest('[data-menu-action]');
+    if (a) {
+      const m = findMsg(menuMsgId);
+      closeMsgMenu();
+      if (!m) return;
+      if (a.dataset.menuAction === 'reply') startReply(m);
+      else if (a.dataset.menuAction === 'forward') openForwardPicker(m);
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#msg-menu') && Date.now() - (menuOpenedAt || 0) > 400) closeMsgMenu();
+  });
+  $('#reply-bar-cancel').addEventListener('click', cancelReply);
 
   $('#chat-search-btn').addEventListener('click', openMsgSearch);
   $('#msg-search-close').addEventListener('click', closeMsgSearch);

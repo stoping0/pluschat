@@ -144,6 +144,11 @@
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Официальный чат PlusChat — только для чтения. Здесь публикуются новости и важные уведомления.
         </div>
 
+        <div id="reply-bar" class="reply-bar hidden">
+          <div class="reply-bar-quote"><span id="reply-bar-name" class="reply-bar-name"></span><span id="reply-bar-text" class="reply-bar-text"></span></div>
+          <button id="reply-bar-cancel" class="icon-btn" type="button" aria-label="Отменить ответ">✕</button>
+        </div>
+
         <form id="composer" class="composer">
           <div class="composer-pill">
             <button id="emoji-btn" class="icon-btn" type="button" title="Эмодзи и стикеры" aria-label="Эмодзи"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></button>
@@ -251,6 +256,19 @@
       <div id="newchat-results" class="user-results"></div>
     </div>
   </section>
+
+  <section id="forward-view" class="overlay-view hidden">
+    <div class="overlay-card">
+      <div class="overlay-head">
+        <h3>Переслать сообщение</h3>
+        <button class="icon-btn overlay-close" type="button" data-close="forward-view" aria-label="Закрыть">✕</button>
+      </div>
+      <p class="muted small">Выберите чат, куда переслать сообщение.</p>
+      <div id="forward-results" class="user-results"></div>
+    </div>
+  </section>
+
+  <div id="msg-menu" class="msg-menu hidden"></div>
 
   <div id="toasts" class="toasts" aria-live="polite"></div>
   <div id="api-banner" class="api-banner hidden"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Сервер PlusChat временно недоступен — сообщения не отправляются. Попробуйте позже.</div>

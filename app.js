@@ -25,7 +25,7 @@ let chatPoll = null, listPoll = null;
 let lastSeenMsgIds = {};
 
 const DEFAULT_SETTINGS = {
-  theme: 'system', accent: 'orange', chatBg: 'doodle', fontSize: 15,
+  theme: 'system', accent: 'orange', chatBg: 'solid', fontSize: 15,
   notifications: true, sound: true, enterToSend: true, language: 'ru',
   lastSeen: 'everyone', autoDownload: true, saveData: false,
   folders: [], // {id, name, chatIds: []}
@@ -40,9 +40,9 @@ function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(sett
 /* ---------------- i18n ---------------- */
 const I18N = {
   ru: { nav_chats: 'Чаты', nav_search: 'Поиск', nav_settings: 'Настройки',
-        welcome_title: 'С чего начнём?', welcome_sub: 'Выберите чат слева или воспользуйтесь быстрыми действиями' },
+        welcome_title: 'Чем могу помочь?', welcome_sub: 'Выберите чат или воспользуйтесь быстрыми действиями' },
   en: { nav_chats: 'Chats', nav_search: 'Search', nav_settings: 'Settings',
-        welcome_title: 'Where shall we start?', welcome_sub: 'Pick a chat on the left or use a quick action' },
+        welcome_title: 'What can I help with?', welcome_sub: 'Pick a chat or use a quick action' },
 };
 function applyI18n() {
   const d = I18N[settings.language] || I18N.ru;

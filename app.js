@@ -637,10 +637,13 @@ async function createChatWith(userId) {
   try {
     const data = await api('/api/chats', { method: 'POST', body: { user_id: userId } });
     const chat = data.chat || data;
-    await loadChats();
     closeOverlay('newchat-view');
-    if (chat && uid(chat)) openChat(uid(chat));
-    else toast('Чат создан. Найдите его в списке.');
+    if (chat && uid(chat)) {
+      if (!findChat(uid(chat))) chats.unshift(chat);
+      renderChats();
+      openChat(uid(chat));
+    } else toast('Чат создан. Найдите его в списке.');
+    loadChats();
   } catch (e) { toast(e.message, true); }
 }
 
@@ -1063,23 +1066,23 @@ function wireJoinButtons(box) {
   $$('[data-join-chat]', box).forEach((b) => b.addEventListener('click', () => joinChannel(b.dataset.joinChat, true)));
 }
 async function joinChannel(channelId, fromSearch) {
+  let joined = null;
   try {
-    await api('/api/chats/' + encodeURIComponent(channelId) + '/join', { method: 'POST' });
+    const data = await api('/api/chats/' + encodeURIComponent(channelId) + '/join', { method: 'POST' });
+    joined = data.chat || data;
   } catch (e) {
     if (!/уже участник/.test(e.message || '')) { toast(e.message, true); return; }
+    try { const d = await api('/api/chats/' + encodeURIComponent(channelId)); joined = d.chat || d; } catch (e2) { /* откроем то, что есть в списке */ }
   }
   if (fromSearch) { closeOverlay('search-view'); const sb = $('#search-results'); if (sb) sb.classList.add('hidden'); }
-  await loadChats();
-  let target = findChat(channelId);
-  if (!target) {
-    try {
-      const d = await api('/api/chats/' + encodeURIComponent(channelId));
-      const c = d.chat || d;
-      chats.unshift(Object.assign({}, c, { peer: null, last_message: null, unread: 0 }));
-      renderChats();
-    } catch (e) { /* откроем по id как есть */ }
+  if (joined && uid(joined)) {
+    if (!findChat(uid(joined))) chats.unshift(Object.assign({}, joined, { peer: null, last_message: null, unread: 0 }));
+    renderChats();
+    openChat(uid(joined));
+  } else if (findChat(channelId)) {
+    openChat(channelId);
   }
-  openChat(channelId);
+  loadChats();
   toast('Вы вступили в канал');
 }
 
@@ -1142,12 +1145,12 @@ async function submitCreateGroup() {
     const data = await api('/api/chats', { method: 'POST', body: { type: createKind, title, description: $('#create-group-desc').value.trim(), avatar: createAvatarData, member_ids: createMembers.map((u) => uid(u)) } });
     const chat = data.chat || data;
     closeOverlay('create-group-view');
-    await loadChats();
-    if (chat && uid(chat) && !findChat(uid(chat))) {
-      chats.unshift(Object.assign({}, chat, { peer: null, last_message: null, unread: 0 }));
+    if (chat && uid(chat)) {
+      if (!findChat(uid(chat))) chats.unshift(Object.assign({}, chat, { peer: null, last_message: null, unread: 0 }));
       renderChats();
+      openChat(uid(chat));
     }
-    if (chat && uid(chat)) openChat(uid(chat));
+    loadChats();
     toast(createKind === 'channel' ? 'Канал создан' : 'Группа создана');
   } catch (e) { toast(e.message, true); }
   btn.disabled = false;

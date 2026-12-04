@@ -81,7 +81,11 @@ async function api(path, opts) {
   let data = {};
   try { data = await res.json(); } catch (e) { data = {}; }
   if (!res.ok || data.ok === false) {
-    if (res.status === 401) { logoutLocal(); throw new Error('Сессия закончилась. Войдите снова.'); }
+    if (res.status === 401) {
+      // 401 при входе/регистрации (auth: false) — это неверный логин или пароль, а не протухшая сессия.
+      if (opts.auth === false) throw new Error(data.error || 'Неверный логин или пароль');
+      logoutLocal(); throw new Error('Сессия закончилась. Войдите снова.');
+    }
     throw new Error(data.error || ('Ошибка сервера: ' + res.status));
   }
   setApiDown(false);

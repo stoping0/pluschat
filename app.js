@@ -484,15 +484,39 @@ function cancelReply() {
 function openForwardPicker(m) {
   menuMsgId = uid(m);
   const box = $('#forward-results');
-  const list = chats.filter((c) => !isOfficialChat(c));
-  box.innerHTML = list.length ? list.map((c) =>
-    '<button type="button" class="user-row" data-forward-chat="' + esc(uid(c)) + '">' +
-    avatarHTML(c.peer || {}, 'avatar-md') +
-    '<span style="flex:1;min-width:0;text-align:left"><b>' + esc(chatName(c)) + '</b>' +
-    '<span class="muted small" style="display:block">' + esc((c.last_message && c.last_message.text) || '') + '</span></span></button>'
-  ).join('') : '<p class="muted">Пока нет чатов для пересылки.</p>';
-  $$('[data-forward-chat]', box).forEach((b) => b.addEventListener('click', () => doForward(b.dataset.forwardChat)));
+  const renderChatsList = () => {
+    const list = chats.filter((c) => !isOfficialChat(c));
+    box.innerHTML = list.length ? list.map((c) =>
+      '<button type="button" class="user-row" data-forward-chat="' + esc(uid(c)) + '">' +
+      avatarHTML(c.peer || {}, 'avatar-md') +
+      '<span style="flex:1;min-width:0;text-align:left"><b>' + esc(chatName(c)) + '</b>' +
+      '<span class="muted small" style="display:block">' + esc((c.last_message && c.last_message.text) || '') + '</span></span></button>'
+    ).join('') : '<p class="muted">Пока нет чатов для пересылки.</p>';
+    $$('[data-forward-chat]', box).forEach((b) => b.addEventListener('click', () => doForward(b.dataset.forwardChat)));
+  };
+  renderChatsList();
+  const input = $('#forward-search');
+  input.value = '';
+  input.oninput = debounceSearch(async () => {
+    const q = input.value.trim();
+    if (q.length < 2) { renderChatsList(); return; }
+    box.innerHTML = '<p class="muted small">Ищем…</p>';
+    try {
+      const users = await searchUsers(q);
+      const list = users.filter((u) => !me || String(uid(u)) !== String(uid(me)));
+      box.innerHTML = list.length ? list.map((u) => userRowHTML(u, 'Переслать')).join('') : '<p class="muted">Никого не найдено.</p>';
+      $$('.user-row[data-user-id]', box).forEach((b) => b.addEventListener('click', () => doForwardToUser(b.dataset.userId)));
+    } catch (e) { box.innerHTML = '<p class="muted">Поиск недоступен.</p>'; }
+  }, 350);
   openOverlay('forward-view');
+}
+async function doForwardToUser(userId) {
+  try {
+    const data = await api('/api/chats', { method: 'POST', body: { user_id: userId } });
+    const chat = data.chat || data;
+    await loadChats();
+    doForward(uid(chat));
+  } catch (e) { toast(e.message, true); }
 }
 async function doForward(targetChatId) {
   const m = findMsg(menuMsgId);
@@ -952,7 +976,7 @@ function wire() {
   });
   ['pointerup', 'pointercancel'].forEach((ev) => msgsBox.addEventListener(ev, () => { clearTimeout(lpTimer); lpTimer = null; lpStart = null; }));
   msgsBox.addEventListener('pointermove', (e) => {
-    if (lpStart && Math.hypot(e.clientX - lpStart.x, e.clientY - lpStart.y) > 10) { clearTimeout(lpTimer); lpTimer = null; lpStart = null; }
+    if (lpStart && Math.hypot(e.clientX - lpStart.x, e.clientY - lpStart.y) > 20) { clearTimeout(lpTimer); lpTimer = null; lpStart = null; }
   });
   msgsBox.addEventListener('scroll', () => closeMsgMenu(), { passive: true });
   msgsBox.addEventListener('click', (e) => {

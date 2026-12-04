@@ -357,7 +357,7 @@ function renderMessages() {
   const box = $('#messages');
   const msgs = (messagesCache[currentChatId] || []).filter((m) => !msgFilter || (m.text || '').toLowerCase().includes(msgFilter));
   if (!msgs.length) {
-    box.innerHTML = '<div class="msg-empty">' + (msgFilter ? 'Ничего не найдено' : 'Здесь пока пусто.<br>Напишите первое сообщение 👋') + '</div>';
+    box.innerHTML = '<div class="msg-empty">' + (msgFilter ? 'Ничего не найдено' : 'Здесь пока пусто.<br>Напишите первое сообщение') + '</div>';
     return;
   }
   let html = '', lastDay = '';
@@ -544,19 +544,42 @@ function renderEmojiPanel() {
   }));
 }
 
+/* ---------------- icons (SVG, без эмодзи) ---------------- */
+var ICON_PATHS = {
+  chat: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+  news: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/>',
+  bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  folder: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+  smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>',
+  phone: '<rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+  command: '<path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/>',
+  star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>'
+};
+function ico(name, size) {
+  var s = size || 20;
+  return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICON_PATHS[name] || '') + '</svg>';
+}
+
 /* ---------------- settings ---------------- */
 const SETTING_SECTIONS = [
-  { id: 'appearance', title: 'Оформление', icon: '🎨' },
-  { id: 'notifications', title: 'Уведомления и звук', icon: '🔔' },
-  { id: 'data', title: 'Данные и память', icon: '💾' },
-  { id: 'privacy', title: 'Конфиденциальность', icon: '🔒' },
-  { id: 'general', title: 'Общие настройки', icon: '⚙️' },
-  { id: 'folders', title: 'Папки чатов', icon: '📁' },
-  { id: 'stickers', title: 'Стикеры и эмодзи', icon: '😊' },
-  { id: 'devices', title: 'Устройства', icon: '📱' },
-  { id: 'language', title: 'Язык', icon: '🌐' },
-  { id: 'hotkeys', title: 'Горячие клавиши', icon: '⌨️' },
-  { id: 'premium', title: 'PlusChat Premium', icon: '⭐' },
+  { id: 'appearance', title: 'Оформление', icon: 'sliders' },
+  { id: 'notifications', title: 'Уведомления и звук', icon: 'bell' },
+  { id: 'data', title: 'Данные и память', icon: 'database' },
+  { id: 'privacy', title: 'Конфиденциальность', icon: 'lock' },
+  { id: 'general', title: 'Общие настройки', icon: 'gear' },
+  { id: 'folders', title: 'Папки чатов', icon: 'folder' },
+  { id: 'stickers', title: 'Стикеры и эмодзи', icon: 'smile' },
+  { id: 'devices', title: 'Устройства', icon: 'phone' },
+  { id: 'language', title: 'Язык', icon: 'globe' },
+  { id: 'hotkeys', title: 'Горячие клавиши', icon: 'command' },
+  { id: 'premium', title: 'PlusChat Premium', icon: 'star' },
 ];
 let activeSetting = 'appearance';
 const ACCENTS = [
@@ -581,8 +604,8 @@ function switchHTML(key, checked, label, sub) {
 }
 function renderSettings() {
   const menu = $('#settings-menu');
-  menu.innerHTML = SETTING_SECTIONS.map((s) => '<button type="button" data-sec="' + s.id + '" class="' + (s.id === activeSetting ? 'active' : '') + '"><span class="set-ico">' + s.icon + '</span>' + s.title + '</button>').join('') +
-    (me && me.is_admin ? '<button type="button" data-sec="admin"><span class="set-ico">🛡</span>Админ-панель</button>' : '');
+  menu.innerHTML = SETTING_SECTIONS.map((s) => '<button type="button" data-sec="' + s.id + '" class="' + (s.id === activeSetting ? 'active' : '') + '"><span class="set-ico">' + ico(s.icon) + '</span>' + s.title + '</button>').join('') +
+    (me && me.is_admin ? '<button type="button" data-sec="admin"><span class="set-ico">' + ico('shield') + '</span>Админ-панель</button>' : '');
   $$('button', menu).forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.sec === 'admin') { closeOverlay('settings-view'); openAdmin(); return; }
     activeSetting = b.dataset.sec; renderSettings();
@@ -642,7 +665,7 @@ function renderSettings() {
     });
     bindFolderRows(body);
   } else if (activeSetting === 'stickers') {
-    body.innerHTML = '<h4>Стикеры и эмодзи</h4><p class="muted small">Наборы эмодзи доступны в панели под полем ввода (кнопка 😊). Стикер отправляется в открытый чат сразу.</p>' +
+    body.innerHTML = '<h4>Стикеры и эмодзи</h4><p class="muted small">Наборы эмодзи доступны в панели под полем ввода (кнопка со смайликом). Стикер отправляется в открытый чат сразу.</p>' +
       STICKER_PACKS.map((p) => '<div class="set-row"><div class="set-label"><b>' + esc(p.name) + '</b><span>' + p.items.length + ' стикеров</span></div>' +
         '<span style="font-size:22px">' + p.items.slice(0, 4).join(' ') + '</span></div>').join('') +
       '<div class="emoji-grid" style="margin-top:14px">' + EMOJIS.map((e) => '<button type="button" data-emoji2="' + e + '">' + e + '</button>').join('') + '</div>';
@@ -666,9 +689,9 @@ function renderSettings() {
       '<tr><td>Закрыть окно / вернуться к чатам</td><td><kbd>Esc</kbd></td></tr>' +
       '<tr><td>Эмодзи и стикеры</td><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td></tr></table>';
   } else if (activeSetting === 'premium') {
-    body.innerHTML = '<h4>PlusChat Premium</h4><div class="premium-hero"><div class="big">⭐</div>' +
+    body.innerHTML = '<h4>PlusChat Premium</h4><div class="premium-hero"><div class="big">' + ico('star', 40) + '</div>' +
       '<p><b>PlusChat Premium</b> — больше возможностей для тех, кто живёт в мессенджере.</p></div>' +
-      '<div class="premium-list">✨ &nbsp;Эксклюзивные стикеры и реакции<br>⚡ &nbsp;Приоритетная доставка и увеличенные лимиты<br>🎨 &nbsp;Особые темы оформления и значок Premium<br>📁 &nbsp;Безлимитные папки чатов и закреплённые чаты</div>' +
+      '<div class="premium-list">' + ico('smile', 16) + 'Эксклюзивные стикеры и реакции<br>' + ico('zap', 16) + 'Приоритетная доставка и увеличенные лимиты<br>' + ico('sliders', 16) + 'Особые темы оформления и значок Premium<br>' + ico('folder', 16) + 'Безлимитные папки чатов и закреплённые чаты</div>' +
       '<button type="button" class="btn-primary btn-block" id="premium-btn">Оформить Premium</button>' +
       '<p class="muted small" style="text-align:center;margin-top:10px">Оплата появится в следующем обновлении — следите за новостями в официальном чате PlusChat ✓</p>';
     $('#premium-btn', body).addEventListener('click', () => toast('Оформление Premium скоро появится. Новости — в официальном чате PlusChat ✓'));

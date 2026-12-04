@@ -228,7 +228,10 @@ html[data-theme="light"] .msg.out .msg-bubble { background: var(--accent); color
 .settings-menu { width: 220px; flex: none; display: flex; flex-direction: column; gap: 2px;
   position: sticky; top: 0; }
 .settings-menu button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border-radius: 10px; color: var(--muted); font-weight: 500; }
-.set-ico { font-size: 18px; line-height: 1; flex: none; }
+.set-ico { display: inline-flex; flex: none; }
+.set-ico svg { width: 20px; height: 20px; display: block; }
+.quick-ico svg { width: 22px; height: 22px; display: block; }
+.premium-list svg { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
 .settings-menu button:hover { background: var(--hover); }
 .settings-menu button.active { background: var(--accent-soft); color: var(--accent); }
 .settings-body { flex: 1; min-width: 0; }
@@ -253,7 +256,7 @@ html[data-theme="light"] .msg.out .msg-bubble { background: var(--accent); color
 .accent-card { border: 2px solid var(--border); border-radius: 14px; padding: 10px; text-align: left; }
 .accent-card.active { border-color: var(--accent); }
 .accent-card .preview { display: block; height: 54px; border-radius: 9px; margin-bottom: 8px; position: relative; overflow: hidden; }
-.accent-card .preview::after { content: "Привет! 👋"; position: absolute; left: 8px; bottom: 8px; white-space: nowrap;
+.accent-card .preview::after { content: "Привет!"; position: absolute; left: 8px; bottom: 8px; white-space: nowrap;
   background: rgba(255,255,255,.92); color: #111; font-size: 12px; padding: 5px 9px; border-radius: 10px 10px 10px 3px; }
 .accent-card b { font-size: 13px; }
 .bg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -310,7 +313,8 @@ kbd { background: var(--bg-3); border: 1px solid var(--border); border-bottom-wi
   .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
     padding: 8px 0 7px; font-size: 11px; color: var(--muted); position: relative; }
   .nav-item.active { color: var(--accent); }
-  .nav-ico { font-size: 20px; }
+  .nav-ico { display: flex; align-items: center; justify-content: center; }
+  .nav-ico svg { width: 24px; height: 24px; display: block; }
   .nav-badge { position: absolute; top: 4px; right: calc(50% - 24px); background: var(--accent); color: #fff;
     font-size: 10px; font-weight: 700; min-width: 17px; height: 17px; border-radius: 999px;
     display: flex; align-items: center; justify-content: center; padding: 0 4px; }
